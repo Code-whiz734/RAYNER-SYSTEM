@@ -3,12 +3,11 @@ import {
   ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, BookOpen,
   Building2, Check, ChevronDown, CircleHelp, Coins, DoorOpen, FileDown, FileSpreadsheet,
   FileText, HandCoins, Landmark, LayoutDashboard, LockKeyhole, Menu, MoreHorizontal,
-  Pencil, Plus, Search, Settings2, MessageCircle, ShieldCheck, ShieldOff, Sparkles,
+  Pencil, Plus, Search, Settings2, ShieldCheck, ShieldOff, Sparkles,
   Trash2, Upload, Users, UserRoundCheck, UserRoundX, WalletCards, X
 } from 'lucide-react';
 import zxcvbn from 'zxcvbn';
-import GroupChat from './GroupChat.jsx';
-import ContributionsView from './ContributionsPanel.jsx';
+import ContributionWorkbookView from './ContributionWorkbookView.jsx';
 import LoansView from './LoansView.jsx';
 import HumanVerification from './HumanVerification.jsx';
 import SettingsView from './SettingsView.jsx';
@@ -297,6 +296,15 @@ function App() {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) { setError(cause.message); }
+  }
+
+  async function openContributionWorkbookInExcel() {
+    try {
+      const { token } = await request('/contributions/workbook/source/open-token', { method: 'POST' });
+      const fileUrl = new URL(`${API}/contributions/workbook/source/file`, window.location.origin);
+      fileUrl.searchParams.set('openToken', token);
+      window.location.href = `ms-excel:ofv|u|${fileUrl.toString()}`;
     } catch (cause) { setError(cause.message); }
   }
 
@@ -663,7 +671,6 @@ function App() {
         { label: 'Members', icon: Users, action: showMembers },
         { label: 'Contributions', icon: FileSpreadsheet, action: showContributions },
         { label: 'Loans', icon: Landmark, action: showLoans },
-        { label: 'Group chat', icon: MessageCircle },
         { label: 'Announcements', icon: Bell, action: showAnnouncements },
         { label: 'Rules & regulations', icon: BookOpen, action: showRegulations },
         { label: 'Settings', icon: Settings2 }
@@ -673,7 +680,6 @@ function App() {
         { label: 'My activity', icon: WalletCards },
         { label: 'Contributions', icon: FileSpreadsheet, action: showContributions },
         { label: 'Loans', icon: Landmark, action: showLoans },
-        { label: 'Group chat', icon: MessageCircle },
         { label: 'Announcements', icon: Bell, action: showAnnouncements },
         { label: 'Community', icon: Users, action: () => showMembers('Community') },
         { label: 'Rules & regulations', icon: BookOpen, action: showRegulations },
@@ -732,10 +738,9 @@ function App() {
         <div className="page-content">
           {error && <div className="notice error-notice" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss"><X size={16} /></button></div>}
           {view === 'Overview' && dashboard && <Overview user={user} data={dashboard} isAdmin={isAdmin} onNavigate={setView} onShowMembers={showMembers} onShowAnnouncements={showAnnouncements} onShowRegulations={showRegulations} onPublish={() => setDialog({ type: 'announcement' })} />}
-          {view === 'Group chat' && <GroupChat user={user} />}
           {view === 'Settings' && <SettingsView key={user.id} user={user} theme={theme} onThemeChange={setTheme} onSaveProfile={saveProfile} onChangePassword={changePassword} />}
           {view === 'Members' && <MembersView members={members} query={query} setQuery={setQuery} isAdmin={isAdmin} currentUserId={user.id} page={memberPage} setPage={setMemberPage} onExport={exportMembers} onImport={handleMemberWorkbook} onDownloadTemplate={downloadMemberImportTemplate} onAdd={() => setDialog({ type: 'member' })} onEdit={(member) => setDialog({ type: 'edit-member', member })} onAdjust={(member) => setDialog({ type: 'adjustment', member })} onToggleActive={(member) => updateMemberAccess(member, { active: member.active === false }, `${member.active === false ? 'Activate' : 'Deactivate'} ${member.name}'s account?`)} onChangeRole={(member) => updateMemberAccess(member, { role: member.role === 'admin' ? 'member' : 'admin' }, `${member.role === 'admin' ? 'Remove administrator access from' : 'Promote'} ${member.name}?`)} onRemove={removeMember} />}
-          {view === 'Contributions' && contributionData && <ContributionsView data={contributionData} history={contributionHistory} month={selectedMonth} isAdmin={isAdmin} monthlyTarget={monthlyTarget} workbook={contributionWorkbook} workbookLedger={contributionLedger} loadingWorkbookLedger={loadingContributionLedger} sourceWorkbook={sourceContributionWorkbook} sourceWorkbookPreview={sourceWorkbookPreview} loadingSourceWorkbookPreview={loadingSourceWorkbookPreview} oneDriveSource={oneDriveSource} oneDriveSyncStatus={oneDriveSyncStatus} syncingOneDrive={syncingOneDrive} members={members} loans={loans} onMonthChange={showContributions} onSaveTarget={saveMonthlyTarget} onSaveContribution={saveContribution} onSaveFinanceEntry={saveFinanceEntry} onExport={exportContributions} onImportWorkbook={importContributionWorkbook} onUploadSourceWorkbook={uploadSourceWorkbook} onDownloadWorkbook={downloadContributionWorkbook} onDeleteSourceWorkbook={deleteSourceWorkbook} onToggleSourceAccess={updateSourceWorkbookAccess} onViewWorkbook={loadContributionLedger} onViewSourceWorkbook={loadSourceWorkbookPreview} onSyncOneDrive={syncOneDriveSource} onDisconnectOneDrive={disconnectOneDriveSource} />}
+          {view === 'Contributions' && <ContributionWorkbookView isAdmin={isAdmin} sourceWorkbook={sourceContributionWorkbook} onUpload={uploadSourceWorkbook} onOpenInExcel={openContributionWorkbookInExcel} onDownload={() => downloadContributionWorkbook(true)} onDelete={deleteSourceWorkbook} />}
           {view === 'Loans' && <LoansView loans={loans} members={members} isAdmin={isAdmin} onCreate={createLoan} onEdit={editLoan} onRepay={repayLoan} onEditRepayment={editRepayment} onDelete={deleteLoan} />}
           {view === 'My activity' && <ActivityView activity={personalActivity ?? dashboard?.activity ?? []} balance={dashboard?.summary?.balance || 0} />}
           {view === 'Announcements' && <AnnouncementsView announcements={announcementList} isAdmin={isAdmin} onPublish={() => setDialog({ type: 'announcement' })} onEdit={(announcement) => setDialog({ type: 'edit-announcement', announcement })} onDelete={deleteAnnouncement} />}
@@ -785,9 +790,7 @@ function AuthScreen({ mode, setMode, onSubmit, error, notice }) {
           <button className="button button-primary auth-submit" type="submit">{registering ? 'Create member account' : requestingReset ? 'Send reset link' : resetting ? 'Save new password' : 'Sign in to your account'}<ArrowRight size={17} /></button>
         </form>
         <p className="auth-switch">{registering ? 'Already a member?' : requestingReset || resetting ? 'Remember your password?' : 'New to the collective?'} <button type="button" className="text-button" onClick={() => { setHumanProof(null); setPassword(''); setPhotoPreview(''); setMode(registering || requestingReset || resetting ? 'login' : 'register'); }}>{registering || requestingReset || resetting ? 'Sign in' : 'Create an account'}</button></p>
-        <div className="auth-privacy"><ShieldCheck size={17} /><span>Your private finance records are visible only to you. The live workbook can be downloaded, and an uploaded workbook is shared only when an administrator enables member access.</span></div>
       </div>
-      <div className="auth-bottom"><span>MEMBER SERVICES</span><span>COMMITMENT · CARE · COMMUNITY</span></div>
     </section>
   </main>;
 }

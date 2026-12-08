@@ -19,10 +19,7 @@ const memberSchema = new mongoose.Schema({
   role: { type: String, enum: ['member', 'admin'], default: 'member' },
   active: { type: Boolean, default: true },
   balance: { type: Number, min: 0, default: 0 },
-  ledger: { type: [ledgerEntrySchema], default: [] },
-  chatPublicKey: { type: String, default: null, select: false },
-  chatSignPublicKey: { type: String, default: null, select: false },
-  chatVault: { type: mongoose.Schema.Types.Mixed, default: null, select: false }
+  ledger: { type: [ledgerEntrySchema], default: [] }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Member', memberSchema);

@@ -8,9 +8,35 @@ const ContributionWorkbook = require('../models/ContributionWorkbook');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const multer = require('multer');
 const ExcelJS = require('exceljs');
+const jwt = require('jsonwebtoken');
 
 const router = express.Router();
-router.use(requireAuth);
+router.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path !== '/workbook/source/file' || typeof req.query.openToken !== 'string') {
+    return requireAuth(req, res, next);
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(req.query.openToken, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ message: 'This Excel link has expired. Please try again.' });
+  }
+  if (payload.purpose !== 'source-workbook-open' || typeof payload.sub !== 'string') {
+    return res.status(401).json({ message: 'This Excel link is not valid.' });
+  }
+
+  Member.findById(payload.sub).select('-password -ledger')
+    .then((member) => {
+      if (!member || member.active === false
+        || (payload.sessionVersion ?? 0) !== (member.sessionVersion ?? 0)) {
+        return res.status(401).json({ message: 'This Excel link is no longer valid. Please try again.' });
+      }
+      req.member = member;
+      next();
+    })
+    .catch(next);
+});
 
 const uploadWorkbook = multer({
   storage: multer.memoryStorage(),
@@ -425,6 +451,24 @@ router.get('/workbook/source/file', async (req, res, next) => {
       'Cache-Control': 'private, no-store'
     });
     res.send(workbook.data);
+  } catch (error) { next(error); }
+});
+
+router.post('/workbook/source/open-token', async (req, res, next) => {
+  try {
+    const workbook = await ContributionWorkbook.findById('source').select('availableToMembers')
+      .then((source) => source || ContributionWorkbook.findById('current').select('availableToMembers'));
+    if (!workbook) return res.status(404).json({ message: 'No imported source workbook has been uploaded.' });
+    if (req.member.role !== 'admin' && workbook.availableToMembers === false) {
+      return res.status(403).json({ message: 'The uploaded workbook is not currently available to members.' });
+    }
+
+    const token = jwt.sign({
+      sub: req.member.id,
+      sessionVersion: req.member.sessionVersion ?? 0,
+      purpose: 'source-workbook-open'
+    }, process.env.JWT_SECRET, { expiresIn: '2m' });
+    res.json({ token });
   } catch (error) { next(error); }
 });
 

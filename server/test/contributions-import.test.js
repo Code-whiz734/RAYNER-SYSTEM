@@ -247,6 +247,25 @@ test('admins can import multi-month contributions and members can download the w
   });
   assert.equal(memberSourceResponse.status, 200);
   assert.deepEqual(Buffer.from(await memberSourceResponse.arrayBuffer()), workbookBytes);
+  const unauthenticatedSourceResponse = await fetch(`${url}/workbook/source/file`);
+  assert.equal(unauthenticatedSourceResponse.status, 401);
+
+  const memberOpenTokenResponse = await fetch(`${url}/workbook/source/open-token`, {
+    method: 'POST',
+    headers: { Cookie: `membership_session=${memberToken}` }
+  });
+  assert.equal(memberOpenTokenResponse.status, 200);
+  const { token: memberOpenToken } = await memberOpenTokenResponse.json();
+  const memberExcelOpenResponse = await fetch(`${url}/workbook/source/file?openToken=${encodeURIComponent(memberOpenToken)}`);
+  assert.equal(memberExcelOpenResponse.status, 200);
+  assert.deepEqual(Buffer.from(await memberExcelOpenResponse.arrayBuffer()), workbookBytes);
+  const wrongPurposeToken = jwt.sign({
+    sub: member.id,
+    sessionVersion: member.sessionVersion ?? 0,
+    purpose: 'other'
+  }, secret, { expiresIn: '2m' });
+  const invalidExcelOpenResponse = await fetch(`${url}/workbook/source/file?openToken=${encodeURIComponent(wrongPurposeToken)}`);
+  assert.equal(invalidExcelOpenResponse.status, 401);
 
   const createdLoanResponse = await fetch('http://127.0.0.1:' + server.address().port + '/api/loans', {
     method: 'POST',

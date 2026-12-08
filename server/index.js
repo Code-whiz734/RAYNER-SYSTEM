@@ -22,7 +22,6 @@ app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/members', require('./routes/members'));
 app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/regulations', require('./routes/regulations'));
-app.use('/api/chat', require('./routes/chat'));
 app.use('/api/contributions', require('./routes/contributions'));
 app.use('/api/loans', require('./routes/loans'));
 

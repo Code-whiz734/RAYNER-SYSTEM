@@ -64,7 +64,7 @@ export default function SettingsView({ user, theme, onThemeChange, onSaveProfile
       </form>
     </section>
     <section className="settings-section">
-      <div className="settings-section-heading"><span className="settings-icon"><KeyRound size={18} /></span><div><h2>Password & security</h2><p>Change your account password. Chat encryption uses its separate passphrase.</p></div></div>
+      <div className="settings-section-heading"><span className="settings-icon"><KeyRound size={18} /></span><div><h2>Password & security</h2><p>Change your account password.</p></div></div>
       <form className="settings-password-form" onSubmit={changePassword}>
         <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
         <label>New password<input name="newPassword" type="password" autoComplete="new-password" required minLength="8" maxLength="128" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
