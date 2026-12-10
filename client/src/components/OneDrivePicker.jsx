@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, FileSpreadsheet, Folder, X } from 'lucide-react';
-import { downloadOneDriveWorkbook, getOneDriveAccessToken, listOneDriveFolder } from './onedrive.js';
+import { downloadOneDriveWorkbook, getOneDriveAccessToken, listOneDriveFolder } from '../services/onedrive.js';
 
 function formatSize(bytes) {
   if (!Number.isFinite(bytes)) return '';

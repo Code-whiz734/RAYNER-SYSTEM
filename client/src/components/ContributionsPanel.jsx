@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Download, Eye, EyeOff, FileSpreadsheet, Save, Trash2, Upload, Wallet, X } from 'lucide-react';
-import { inspectContributionWorkbook, parseContributionWorkbook } from './contributionImport.js';
+import { inspectContributionWorkbook, parseContributionWorkbook } from '../utils/contributionImport.js';
 import OneDrivePicker from './OneDrivePicker.jsx';
 
 const currency = new Intl.NumberFormat('en-KE', { maximumFractionDigits: 2 });

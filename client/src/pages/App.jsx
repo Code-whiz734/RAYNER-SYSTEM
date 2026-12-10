@@ -7,37 +7,23 @@ import {
   Trash2, Upload, Users, UserRoundCheck, UserRoundX, WalletCards, X
 } from 'lucide-react';
 import zxcvbn from 'zxcvbn';
-import ContributionWorkbookView from './ContributionWorkbookView.jsx';
-import LoansView from './LoansView.jsx';
-import HumanVerification from './HumanVerification.jsx';
-import SettingsView from './SettingsView.jsx';
-import { downloadMemberImportTemplate, exportExcelFile, parseMemberImportFile } from './exportExcel.js';
-import { parseContributionWorkbook } from './contributionImport.js';
-import { downloadOneDriveWorkbook, getOneDriveAccessToken, getOneDriveWorkbookMetadata } from './onedrive.js';
-import { prepareProfilePicture } from './profileImage.js';
-import './App.css';
+import ContributionWorkbookView from '../components/ContributionWorkbookView.jsx';
+import LoansView from '../components/LoansView.jsx';
+import HumanVerification from '../components/HumanVerification.jsx';
+import SettingsView from '../components/SettingsView.jsx';
+import { downloadMemberImportTemplate, exportExcelFile, parseMemberImportFile } from '../utils/exportExcel.js';
+import { parseContributionWorkbook } from '../utils/contributionImport.js';
+import { downloadOneDriveWorkbook, getOneDriveAccessToken, getOneDriveWorkbookMetadata } from '../services/onedrive.js';
+import { prepareProfilePicture } from '../utils/profileImage.js';
+import { apiRequest, API_BASE } from '../api/client.js';
+import '../assets/styles/App.css';
 
-const API = '/api';
+const API = API_BASE;
 const numberFormat = new Intl.NumberFormat('en-KE', { maximumFractionDigits: 2 });
 const money = { format: (value) => `KSh ${numberFormat.format(value ?? 0)}` };
 
 async function request(path, options = {}) {
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-  const response = await fetch(`${API}${path}`, {
-    credentials: 'include',
-    ...options,
-    headers: {
-      ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers
-    }
-  });
-  if (response.status === 204) return null;
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const details = Array.isArray(data.issues) ? ` ${data.issues.join(' ')}` : '';
-    throw new Error(`${data.message || 'The request could not be completed.'}${details}`);
-  }
-  return data;
+  return apiRequest(path, options);
 }
 
 function initials(name = '') {

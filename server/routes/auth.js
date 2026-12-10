@@ -18,10 +18,11 @@ const humanChallenges = new Map();
 
 function setSession(res, member) {
   const token = jwt.sign({ sub: member.id, sessionVersion: member.sessionVersion ?? 0 }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  const isProduction = process.env.NODE_ENV === 'production';
   res.cookie('membership_session', token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000
   });
 }
@@ -119,7 +120,8 @@ router.post('/forgot-password', passwordResetRequestLimit, async (req, res, next
     member.passwordResetExpires = new Date(Date.now() + 15 * 60 * 1000);
     await member.save();
 
-    const resetUrl = new URL('/', process.env.CLIENT_ORIGIN || 'http://localhost:5173');
+    const resetOrigin = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',')[0].trim();
+    const resetUrl = new URL('/', resetOrigin);
     resetUrl.hash = `reset-password=${token}`;
     try {
       await sendPasswordResetEmail(member.email, resetUrl.toString());
@@ -159,7 +161,12 @@ router.post('/reset-password', passwordResetLimit, async (req, res, next) => {
 });
 
 router.post('/logout', (req, res) => {
-  res.clearCookie('membership_session', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  const isProduction = process.env.NODE_ENV === 'production';
+  res.clearCookie('membership_session', {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction
+  });
   res.status(204).end();
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, RefreshCw } from 'lucide-react';
+import { API_BASE } from '../api/client.js';
 
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
@@ -18,7 +19,7 @@ export default function HumanVerification({ onChange }) {
     setAnswer('');
     onChangeRef.current(null);
     try {
-      const response = await fetch('/api/auth/human-challenge');
+      const response = await fetch(`${API_BASE}/auth/human-challenge`, { credentials: 'include' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Could not load human check.');
       setChallenge(data);
@@ -72,3 +73,4 @@ export default function HumanVerification({ onChange }) {
     <span className="human-check-caption">Configure Cloudflare Turnstile for production deployments.</span>
   </div>;
 }
+

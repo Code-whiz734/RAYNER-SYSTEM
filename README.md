@@ -14,6 +14,13 @@ A MERN membership portal with member and administrator roles. Members can see th
 3. On an empty database, the first registered account becomes the administrator. On an existing database with members but no administrator, the earliest member is promoted when the API starts. Later registrations are regular members. To provision an administrator before opening registration, add `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters) to `server/.env`, then run `npm run create-admin --prefix server`.
 4. Start the API and React client with `npm run dev`. Open `http://127.0.0.1:5173/` in your browser.
 
+## Architecture and deployment
+
+- `client/` is the React/Vite frontend. Shared API access is configured through `VITE_API_URL`; local development defaults to `/api`.
+- `server/` is the Express API. Models, routes, controllers, middleware, services, configuration, and scripts are separated under their own directories.
+- MongoDB is configured only through `MONGODB_URI`. Set `JWT_SECRET`, `CLIENT_ORIGIN`, and production secrets through the server environment.
+- For independent deployments, set `VITE_API_URL` to the public API URL and set `CLIENT_ORIGIN` to a comma-separated list of approved frontend origins.
+
 ## Privacy and roles
 
 Only the first account is bootstrapped as an administrator; public registration cannot choose an administrator role. Session JWTs are stored in HTTP-only cookies. Member dashboard responses and workbook exports contain only the signed-in member's private financial records. The personal ledger endpoint verifies ownership, and member-list, member import, contribution management/import, and loan-management endpoints require an admin role. Members can download the generated live workbook; an administrator must enable member access before the original uploaded workbook can be viewed or downloaded. For a public deployment, provision the administrator with the setup script before allowing public registration.

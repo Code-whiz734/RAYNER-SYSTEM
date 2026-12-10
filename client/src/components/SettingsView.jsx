@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import zxcvbn from 'zxcvbn';
 import { Camera, Check, KeyRound, Moon, Save, Sun, Trash2, UserRound } from 'lucide-react';
-import { prepareProfilePicture } from './profileImage.js';
+import { prepareProfilePicture } from '../utils/profileImage.js';
 
 export default function SettingsView({ user, theme, onThemeChange, onSaveProfile, onChangePassword }) {
   const [photo, setPhoto] = useState(user.profilePicture || null);
